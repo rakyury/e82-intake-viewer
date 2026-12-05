@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>E82 Intake on Firewall</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: full-bleed 3D stage, one dense control rail on the right (bottom sheet on phones) */
+:root {
+  --bg: #e9ebee; --stage: #dfe2e6; --panel: #f7f8f9; --fg: #1b1e22; --muted: #5d646d; --line: #c9ced4;
+  --accent: #e8730c; --clash: #d9262c; --steel: #8d97a3;
+  --f-ui: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-data: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15171a; --stage: #1c1f23; --panel: #202328; --fg: #e6e8eb; --muted: #9aa2ac; --line: #343940;
+  --accent: #f08a2a; --clash: #ff4a4f; --steel: #9aa4b0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #15171a; --stage: #1c1f23; --panel: #202328; --fg: #e6e8eb; --muted: #9aa2ac; --line: #343940;
+  --accent: #f08a2a; --clash: #ff4a4f; --steel: #9aa4b0; color-scheme: dark }
+html, body { height: 100%; margin: 0; }
+*, *::before, *::after { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-ui); font-size: 14px; overflow: hidden; }
+.app { height: 100%; display: grid; grid-template-columns: 1fr 300px; }
+#stage { position: relative; background: var(--stage); min-width: 0; }
+#stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.rail { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding-block: 14px; padding-left: 16px; padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 16px; }
+h1 { font-size: 18px; font-weight: 600; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 12.5px; margin: 2px 0 0; line-height: 1.35; }
+h2 { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.layers { display: grid; gap: 2px; }
+.layers label { display: grid; grid-template-columns: 18px 14px 1fr auto; align-items: center; gap: 8px; padding: 4px 2px; cursor: pointer; border-radius: 4px; }
+.layers label:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent); }
+.layers .n { font-family: var(--f-data); font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.views { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: inherit; font-size: 13px; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 5px 9px; cursor: pointer; }
+button:hover { border-color: var(--fg); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cut { display: grid; gap: 6px; }
+.cut .row { display: flex; align-items: center; gap: 8px; }
+.cut input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+.cut output { font-family: var(--f-data); font-size: 12px; min-width: 70px; text-align: right; font-variant-numeric: tabular-nums; }
+.seg { display: flex; gap: 4px; }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--panel); border-color: var(--fg); }
+.clashes { display: grid; gap: 4px; }
+.clashes button { display: flex; justify-content: space-between; gap: 8px; text-align: left; border-left: 3px solid var(--clash); }
+.clashes .v { font-family: var(--f-data); font-size: 12px; font-variant-numeric: tabular-nums; }
+.clashes .big .v { color: var(--clash); font-weight: 500; }
+.note { color: var(--muted); font-size: 12px; line-height: 1.4; }
+#status { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 12px; font-family: var(--f-data); font-size: 12px; color: var(--muted); background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 4px 8px; border-radius: 4px; }
+#axes { position: absolute; right: 12px; top: 12px; font-family: var(--f-data); font-size: 11px; color: var(--muted); background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 4px 8px; border-radius: 4px; line-height: 1.4; }
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 58% 42%; }
+  .rail { border-left: 0; border-top: 1px solid var(--line); padding-left: max(16px, env(safe-area-inset-left, 0px)); }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div id="stage"><div id="status">Завантаження моделі…</div><div id="axes">мм, осі авто<br>x ← ліво · y ↑ · z → вперед</div></div>
+  <aside class="rail">
+    <div>
+      <h1>E82: повітрозабірник на фаєрволі</h1>
+      <p class="sub">Друкований забірник v3 3 мм з новим фланцем 5 мм, зварна сталь фаєрвола v3 і планки рамки. Чернетка 05.12.</p>
+    </div>
+    <section>
+      <h2>Шари</h2>
+      <div class="layers" id="layers"></div>
+    </section>
+    <section>
+      <h2>Вид</h2>
+      <div class="views" id="views"></div>
+    </section>
+    <section class="cut">
+      <h2>Розріз</h2>
+      <div class="seg" id="cutAxis">
+        <button type="button" data-ax="off" aria-pressed="true">Без</button>
+        <button type="button" data-ax="x" aria-pressed="false">Збоку (x)</button>
+        <button type="button" data-ax="z" aria-pressed="false">Поперек (z)</button>
+        <button type="button" data-ax="y" aria-pressed="false">Зверху (y)</button>
+      </div>
+      <div class="row"><input id="cutPos" type="range" min="0" max="1000" value="500" disabled aria-label="Положення площини розрізу"><output id="cutVal">—</output></div>
+      <p class="note">Площина ховає все з одного боку. Для виду збоку оберіть x і вид «Зліва».</p>
+    </section>
+    <section>
+      <h2>Перетини пластик × сталь</h2>
+      <div class="clashes" id="clashes"></div>
+      <p class="note">Червоне — об'єм, де сталь заходить у друкований забірник (видно крізь деталі). Задні планки рамки 03.12 не переробляли під стінку 3 мм.</p>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+(function () {
+  const CLASH = { firewall_side_L: 0.93, firewall_side_R: 0.51, frame_bottom_L: 0.66, frame_rear_L: 27.9, frame_rear_R: 28.75 };
+  const GROUPS = [
+    { id: 'intake', label: 'Забірник (друк, 3 мм)', match: n => n === 'intake', color: 0x2b2e33, rough: 0.8, metal: 0, on: true },
+    { id: 'lip', label: 'Новий фланець 5 мм', match: n => n === 'lip', color: 0xe8730c, rough: 0.6, metal: 0, on: true, offset: true },
+    { id: 'pane', label: 'Полікарбонат', match: n => n === 'pane', color: 0xbfdcf5, rough: 0.05, metal: 0, on: true, opacity: 0.35 },
+    { id: 'screws', label: 'Гвинти M5', match: n => n === 'screws', color: 0x1a1a1c, rough: 0.4, metal: 0.8, on: true },
+    { id: 'fw', label: 'Сталь: стінка фаєрвола', match: n => n.startsWith('steel_firewall'), color: 0x9aa3ad, rough: 0.38, metal: 0.85, on: true },
+    { id: 'fb', label: 'Сталь: планки рамки, низ', match: n => n.startsWith('steel_frame_bottom'), color: 0x9b8fd0, rough: 0.4, metal: 0.7, on: true },
+    { id: 'fr', label: 'Сталь: планки рамки, зад', match: n => n.startsWith('steel_frame_rear'), color: 0x63b394, rough: 0.4, metal: 0.7, on: true },
+    { id: 'body', label: 'Кузов (скан, спрощений)', match: n => n === 'body', color: 0xc9ccd0, rough: 0.6, metal: 0, on: false, opacity: 0.45 },
+    { id: 'clash', label: 'Перетини', match: n => n.startsWith('clash_'), color: 0xd9262c, rough: 0.5, metal: 0, on: true, clash: true },
+  ];
+  const stage = document.getElementById('stage'), status = document.getElementById('status');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.localClippingEnabled = true;
+  stage.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+  const camera = new THREE.PerspectiveCamera(35, 1, 5, 40000);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = 0.12;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 0.35));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(-1500, 3000, -4000); scene.add(sun);
+  const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0); let clipOn = false;
+  const mats = {};
+  GROUPS.forEach(g => {
+    const m = new THREE.MeshStandardMaterial({ color: g.color, roughness: g.rough, metalness: g.metal, side: THREE.DoubleSide, clippingPlanes: [] });
+    if (g.opacity) { m.transparent = true; m.opacity = g.opacity; m.depthWrite = false; }
+    if (g.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
+    if (g.clash) { m.emissive = new THREE.Color(0x9a0d12); m.depthTest = false; m.transparent = true; m.opacity = 0.9; }
+    mats[g.id] = m; g.objs = [];
+  });
+  const css = getComputedStyle(document.documentElement);
+  function bg() { scene.background = new THREE.Color(css.getPropertyValue('--stage').trim() || '#dfe2e6'); }
+  bg(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(bg, 0));
+  new MutationObserver(() => setTimeout(bg, 0)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  // layers UI
+  const layersEl = document.getElementById('layers');
+  GROUPS.forEach(g => {
+    const lab = document.createElement('label');
+    lab.innerHTML = '<input type="checkbox" id="ly_' + g.id + '"' + (g.on ? ' checked' : '') + '><span class="sw" style="background:#' + g.color.toString(16).padStart(6, '0') + '"></span><span>' + g.label + '</span><span class="n" id="n_' + g.id + '"></span>';
+    layersEl.appendChild(lab);
+    lab.querySelector('input').addEventListener('change', e => { g.on = e.target.checked; g.objs.forEach(o => o.visible = g.on); });
+  });
+  // clash list
+  const clEl = document.getElementById('clashes');
+  const CLN = { firewall_side_L: 'Бічний лист фаєрвола L', firewall_side_R: 'Бічний лист фаєрвола R', frame_bottom_L: 'Нижня планка рамки L', frame_rear_L: 'Задня планка рамки L', frame_rear_R: 'Задня планка рамки R' };
+  Object.keys(CLASH).sort((a, b) => CLASH[b] - CLASH[a]).forEach(k => {
+    const b = document.createElement('button'); b.type = 'button'; if (CLASH[k] > 5) b.className = 'big';
+    b.innerHTML = '<span>' + CLN[k] + '</span><span class="v">' + CLASH[k].toFixed(2).replace('.', ',') + ' см³</span>';
+    b.addEventListener('click', () => focusOn('clash_' + k)); clEl.appendChild(b);
+  });
+
+  let box = new THREE.Box3(), center = new THREE.Vector3(), all = {};
+  function focusOn(name) {
+    const o = all[name]; if (!o) return; const bb = new THREE.Box3().setFromObject(o); const c = bb.getCenter(new THREE.Vector3());
+    const r = Math.max(bb.getSize(new THREE.Vector3()).length(), 120);
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(r * 1.8));
+  }
+  const VIEWS = [
+    ['3/4 ззаду', [1.1, 0.9, -1.4]], ['Ззаду', [0, 0.35, -1.6]], ['Зліва', [1.7, 0.05, 0]], ['Справа', [-1.7, 0.05, 0]],
+    ['Зверху', [0, 1.8, -0.02]], ['Знизу', [0.3, -1.6, -0.6]], ['З салону', [-0.5, 0.35, 1.6]],
+  ];
+  const vEl = document.getElementById('views');
+  VIEWS.forEach(([t, d]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.addEventListener('click', () => setView(d)); vEl.appendChild(b); });
+  function setView(d) {
+    const r = box.getSize(new THREE.Vector3()).length() * 0.95;
+    controls.target.copy(center); camera.position.copy(center).add(new THREE.Vector3(...d).normalize().multiplyScalar(r * 1.45));
+  }
+  // section
+  const cutPos = document.getElementById('cutPos'), cutVal = document.getElementById('cutVal');
+  let ax = 'off';
+  document.querySelectorAll('#cutAxis button').forEach(b => b.addEventListener('click', () => {
+    ax = b.dataset.ax; document.querySelectorAll('#cutAxis button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    cutPos.disabled = ax === 'off'; applyCut();
+  }));
+  cutPos.addEventListener('input', applyCut);
+  function applyCut() {
+    clipOn = ax !== 'off';
+    Object.values(mats).forEach(m => { m.clippingPlanes = clipOn ? [clipPlane] : []; m.needsUpdate = true; });
+    if (!clipOn) { cutVal.textContent = '—'; return; }
+    const i = { x: 0, y: 1, z: 2 }[ax]; const lo = box.min.getComponent(i), hi = box.max.getComponent(i);
+    const v = lo + (hi - lo) * cutPos.value / 1000;
+    const n = new THREE.Vector3(); n.setComponent(i, -1); clipPlane.normal.copy(n); clipPlane.constant = v;
+    cutVal.textContent = ax + ' = ' + Math.round(v) + ' мм';
+  }
+
+  new THREE.GLTFLoader().load('e82_intake_firewall.glb', gltf => {
+    const root = gltf.scene; scene.add(root);
+    const counts = {};
+    root.traverse(o => {
+      if (!o.isMesh) return; all[o.name] = o;
+      const g = GROUPS.find(g => g.match(o.name)); if (!g) return;
+      o.material = mats[g.id]; o.visible = g.on; g.objs.push(o); counts[g.id] = (counts[g.id] || 0) + 1;
+      if (g.clash) o.renderOrder = 10;
+    });
+    ['intake', 'fw', 'fb', 'fr'].forEach(id => GROUPS.find(g => g.id === id).objs.forEach(o => box.expandByObject(o)));
+    box.getCenter(center); setView(VIEWS[0][1]);
+    GROUPS.forEach(g => { const e = document.getElementById('n_' + g.id); if (e && counts[g.id] > 1) e.textContent = '×' + counts[g.id]; });
+    status.textContent = 'Обертання: ліва кнопка · зсув: права · масштаб: колесо';
+  }, ev => { if (ev.total) status.textContent = 'Завантаження ' + Math.round(100 * ev.loaded / ev.total) + ' %'; },
+  err => { status.textContent = 'Модель не завантажилась: ' + (err && err.message || err); });
+
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(stage); resize();
+  renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+})();
+</script>
+</body>
+</html>
