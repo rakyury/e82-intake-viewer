@@ -68,7 +68,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   <aside class="rail">
     <div>
       <h1>E82 intake on the firewall</h1>
-      <p class="sub">Printed duct v3, 3 mm wall, 5 mm lip, skirt lapping 25 mm onto the steel; welded steel firewall: 3 flat sheets (centre + 2 wings); polycarbonate pane. Draft, 5 Dec 2026.</p>
+      <p class="sub">Printed duct v3, 3 mm wall, 5 mm lip, skirt lapping 25 mm onto the steel front and sides, 3 mm extra growth; welded steel firewall: 3 parts (flat centre with laps and bottom flange, 2 wings with bent side walls); polycarbonate pane. Draft, 5 Dec 2026.</p>
     </div>
     <section>
       <h2>Layers</h2>
@@ -89,11 +89,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <div class="row"><input id="cutPos" type="range" min="0" max="1000" value="500" disabled aria-label="Section plane position"><output id="cutVal">—</output></div>
       <p class="note">The plane hides everything on one side. For a side section pick x and the Left view.</p>
     </section>
-    <section>
-      <h2>Accuracy vs source model</h2>
-      <div class="clashes" id="acc"><p class="note">Loading…</p></div>
-      <p class="note">Distance from the source CAD/STL surface to the mesh shown here. 0 = the source mesh as is.</p>
-    </section>
   </aside>
 </div>
 
@@ -107,7 +102,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   const GROUPS = [
     { id: 'intake', label: 'Printed duct, 3 mm (lip + skirt)', match: n => n === 'intake', color: 0x2b2e33, rough: 0.75, metal: 0, on: true },
     { id: 'pane', label: 'Polycarbonate pane', match: n => n === 'pane', color: 0x3ec8ff, rough: 0.1, metal: 0, on: true, opacity: 0.35 },
-    { id: 'fw', label: 'Steel firewall: 3 flat sheets', match: n => n.startsWith('steel_firewall'), color: 0x2f6bff, rough: 0.55, metal: 0.05, on: true },
+    { id: 'wing', label: 'Steel wings L/R (wing + bent side wall)', match: n => n.startsWith('steel_wing'), color: 0x0fb5a8, rough: 0.55, metal: 0.05, on: true },
+    { id: 'fw', label: 'Steel centre (flat, side laps + bottom flange)', match: n => n.startsWith('steel_firewall_centre'), color: 0x2f6bff, rough: 0.55, metal: 0.05, on: true },
   ];
   const stage = document.getElementById('stage'), status = document.getElementById('status');
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -202,7 +198,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       o.material = mats[g.id]; o.visible = g.on; g.objs.push(o); counts[g.id] = (counts[g.id] || 0) + 1;
       if (g.clash) o.renderOrder = 10;
     });
-    ['intake', 'fw'].forEach(id => GROUPS.find(g => g.id === id).objs.forEach(o => box.expandByObject(o)));
+    ['intake', 'fw', 'wing'].forEach(id => GROUPS.find(g => g.id === id).objs.forEach(o => box.expandByObject(o)));
     box.getCenter(center); setView(VIEWS[0][1]);
     GROUPS.forEach(g => { const e = document.getElementById('n_' + g.id); if (e && counts[g.id] > 1) e.textContent = '×' + counts[g.id]; });
     status.textContent = 'Rotate: left drag · pan: right drag · zoom: wheel';
