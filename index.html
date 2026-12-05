@@ -68,7 +68,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   <aside class="rail">
     <div>
       <h1>E82 intake on the firewall</h1>
-      <p class="sub">Printed duct v3, 3 mm wall, 5 mm lip, thickened bottom band with a 0.8 mm slot, 10 mm deep: the duct snaps onto the top edge of the steel; welded steel firewall: 3 parts (flat centre with laps and bottom flange, 2 wings with bent side walls); polycarbonate pane. Draft, 5 Dec 2026.</p>
+      <p class="sub">v4 in the body scan. Steel firewall = 3 welded parts: flat centre (laps + bottom flange) and two wings bent from one sheet each, wing, strip under the duct side wall, outer sheet to the body. Outlines follow the body scan. The duct snaps on: 0.8 mm slot, 10 mm deep, along every top edge. Draft, 5 Dec 2026.</p>
     </div>
     <section>
       <h2>Layers</h2>
@@ -100,9 +100,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 (function () {
   const CLASH = { firewall_side_L: 0.93, firewall_side_R: 0.51, frame_bottom_L: 0.66, frame_rear_L: 27.9, frame_rear_R: 28.75 };
   const GROUPS = [
-    { id: 'intake', label: 'Printed duct, 3 mm (lip + slot socket)', match: n => n === 'intake', color: 0x2b2e33, rough: 0.75, metal: 0, on: true },
+    { id: 'intake', label: 'Printed duct (slot socket on the steel)', match: n => n === 'intake', color: 0x2b2e33, rough: 0.75, metal: 0, on: true },
     { id: 'pane', label: 'Polycarbonate pane', match: n => n === 'pane', color: 0x3ec8ff, rough: 0.1, metal: 0, on: true, opacity: 0.35 },
-    { id: 'wing', label: 'Steel wings L/R (wing + bent side wall)', match: n => n.startsWith('steel_wing'), color: 0x0fb5a8, rough: 0.55, metal: 0.05, on: true },
+    { id: 'body', label: 'Body (scan)', match: n => n === 'body', color: 0xc4c8cd, rough: 0.8, metal: 0, on: true, opacity: 0.55 },
+    { id: 'clash', label: 'Still open: red marks', match: n => n.startsWith('clash_'), color: 0xff1a1a, rough: 0.5, metal: 0, on: true, clash: true },
+    { id: 'wing', label: 'Steel wings L/R (bent: wing, strip, outer sheet to body)', match: n => n.startsWith('steel_wing'), color: 0x0fb5a8, rough: 0.55, metal: 0.05, on: true },
     { id: 'fw', label: 'Steel centre (flat, side laps + bottom flange)', match: n => n.startsWith('steel_firewall_centre'), color: 0x2f6bff, rough: 0.55, metal: 0.05, on: true },
   ];
   const stage = document.getElementById('stage'), status = document.getElementById('status');
