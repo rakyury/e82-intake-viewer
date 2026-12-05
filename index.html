@@ -50,6 +50,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .clashes button { display: flex; justify-content: space-between; gap: 8px; text-align: left; border-left: 3px solid var(--clash); }
 .clashes .v { font-family: var(--f-data); font-size: 12px; font-variant-numeric: tabular-nums; }
 .clashes .big .v { color: var(--clash); font-weight: 500; }
+.accrow { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 2px 0; border-bottom: 1px solid var(--line); }
+.accrow .v { font-family: var(--f-data); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .note { color: var(--muted); font-size: 12px; line-height: 1.4; }
 #status { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 12px; font-family: var(--f-data); font-size: 12px; color: var(--muted); background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 4px 8px; border-radius: 4px; }
 #axes { position: absolute; right: 12px; top: 12px; font-family: var(--f-data); font-size: 11px; color: var(--muted); background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 4px 8px; border-radius: 4px; line-height: 1.4; }
@@ -66,7 +68,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   <aside class="rail">
     <div>
       <h1>E82 intake on the firewall</h1>
-      <p class="sub">Printed intake v3, 3 mm wall, with the new 5 mm lip; welded steel firewall v3 and frame strips. Draft, 5 Dec 2026.</p>
+      <p class="sub">Printed intake v3, 3 mm wall, with the new 5 mm lip; welded steel firewall v3 (3 parts) and the polycarbonate pane. Draft, 5 Dec 2026.</p>
     </div>
     <section>
       <h2>Layers</h2>
@@ -88,9 +90,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <p class="note">The plane hides everything on one side. For a side section pick x and the Left view.</p>
     </section>
     <section>
-      <h2>Clashes: plastic × steel</h2>
-      <div class="clashes" id="clashes"></div>
-      <p class="note">Red is the volume where steel goes into the printed intake (drawn through other parts). The rear frame strips from 3 Dec were not refitted to the 3 mm wall.</p>
+      <h2>Accuracy vs source model</h2>
+      <div class="clashes" id="acc"><p class="note">Loading…</p></div>
+      <p class="note">Distance from the source CAD/STL surface to the mesh shown here. 0 = the source mesh as is.</p>
     </section>
   </aside>
 </div>
@@ -103,15 +105,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 (function () {
   const CLASH = { firewall_side_L: 0.93, firewall_side_R: 0.51, frame_bottom_L: 0.66, frame_rear_L: 27.9, frame_rear_R: 28.75 };
   const GROUPS = [
-    { id: 'intake', label: 'Intake (printed, 3 mm)', match: n => n === 'intake', color: 0x2b2e33, rough: 0.8, metal: 0, on: true },
-    { id: 'lip', label: 'New 5 mm lip', match: n => n === 'lip', color: 0xe8730c, rough: 0.6, metal: 0, on: true, offset: true },
-    { id: 'pane', label: 'Polycarbonate pane', match: n => n === 'pane', color: 0xbfdcf5, rough: 0.05, metal: 0, on: true, opacity: 0.35 },
-    { id: 'screws', label: 'M5 screws', match: n => n === 'screws', color: 0x1a1a1c, rough: 0.4, metal: 0.8, on: true },
-    { id: 'fw', label: 'Steel: firewall wall', match: n => n.startsWith('steel_firewall'), color: 0x7f8893, rough: 0.42, metal: 0.85, on: true },
-    { id: 'fb', label: 'Steel: frame strips, bottom', match: n => n.startsWith('steel_frame_bottom'), color: 0x9b8fd0, rough: 0.4, metal: 0.7, on: true },
-    { id: 'fr', label: 'Steel: frame strips, rear', match: n => n.startsWith('steel_frame_rear'), color: 0x63b394, rough: 0.4, metal: 0.7, on: true },
-    { id: 'body', label: 'Body (scan, simplified)', match: n => n === 'body', color: 0xc9ccd0, rough: 0.6, metal: 0, on: false, opacity: 0.45 },
-    { id: 'clash', label: 'Clashes', match: n => n.startsWith('clash_'), color: 0xd9262c, rough: 0.5, metal: 0, on: true, clash: true },
+    { id: 'intake', label: 'Intake (printed, 3 mm)', match: n => n === 'intake', color: 0x2b2e33, rough: 0.75, metal: 0, on: true },
+    { id: 'lip', label: 'New 5 mm lip', match: n => n === 'lip', color: 0xff7a00, rough: 0.6, metal: 0, on: true, offset: true },
+    { id: 'pane', label: 'Polycarbonate pane', match: n => n === 'pane', color: 0x3ec8ff, rough: 0.1, metal: 0, on: true, opacity: 0.35 },
+    { id: 'fw', label: 'Steel firewall (L, centre, R)', match: n => n.startsWith('steel_firewall'), color: 0x2f6bff, rough: 0.55, metal: 0.05, on: true },
   ];
   const stage = document.getElementById('stage'), status = document.getElementById('status');
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -123,15 +120,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
   const camera = new THREE.PerspectiveCamera(35, 1, 5, 40000);
   const controls = new THREE.OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = 0.12;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x5a5f66, 0.25));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x50555c, 0.55));
   const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(-1500, 3000, -4000); scene.add(sun);
   const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0); let clipOn = false;
   const mats = {};
   GROUPS.forEach(g => {
-    const m = new THREE.MeshStandardMaterial({ color: g.color, roughness: g.rough, metalness: g.metal, side: THREE.DoubleSide, clippingPlanes: [], envMapIntensity: g.metal > 0.5 ? 0.8 : 0.22 });
+    const m = new THREE.MeshStandardMaterial({ color: g.color, roughness: g.rough, metalness: g.metal, side: THREE.DoubleSide, clippingPlanes: [], envMapIntensity: 0.18 });
     if (g.opacity) { m.transparent = true; m.opacity = g.opacity; m.depthWrite = false; }
     if (g.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
-    if (g.clash) { m.emissive = new THREE.Color(0x9a0d12); m.depthTest = false; m.transparent = true; m.opacity = 1.0; }
+    if (g.clash) { m.emissive = new THREE.Color(0x7a0000); m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; }
     mats[g.id] = m; g.objs = [];
   });
   const css = getComputedStyle(document.documentElement);
@@ -150,11 +147,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   // clash list
   const clEl = document.getElementById('clashes');
   const CLN = { firewall_side_L: 'Firewall side sheet L', firewall_side_R: 'Firewall side sheet R', frame_bottom_L: 'Bottom frame strip L', frame_rear_L: 'Rear frame strip L', frame_rear_R: 'Rear frame strip R' };
-  Object.keys(CLASH).sort((a, b) => CLASH[b] - CLASH[a]).forEach(k => {
-    const b = document.createElement('button'); b.type = 'button'; if (CLASH[k] > 5) b.className = 'big';
-    b.innerHTML = '<span>' + CLN[k] + '</span><span class="v">' + CLASH[k].toFixed(2) + ' cm³</span>';
-    b.addEventListener('click', () => focusOn('clash_' + k)); clEl.appendChild(b);
-  });
 
   let box = new THREE.Box3(), center = new THREE.Vector3(), all = {};
   function focusOn(name) {
@@ -191,16 +183,27 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     cutVal.textContent = ax + ' = ' + Math.round(v) + ' mm';
   }
 
+  fetch('e82_intake_firewall_info.json').then(r => r.json()).then(j => {
+    const NM = { intake: 'Intake + lip', lip: 'Lip', pane: 'Pane', screws: 'Screws', steel_firewall_mid: 'Firewall mid', steel_firewall_side_L: 'Firewall side L', steel_firewall_side_R: 'Firewall side R',
+      steel_frame_bottom_L: 'Frame strip bottom L', steel_frame_bottom_R: 'Frame strip bottom R', steel_frame_rear_L: 'Frame strip rear L', steel_frame_rear_R: 'Frame strip rear R', body: 'Body scan (context only)' };
+    const el = document.getElementById('acc'); el.innerHTML = '';
+    Object.entries(j.deviation_mm).forEach(([k, d]) => {
+      const row = document.createElement('div'); row.className = 'accrow';
+      row.innerHTML = '<span>' + (NM[k] || k) + '</span><span class="v">' + (d.max === 0 ? 'exact' : 'max ' + d.max.toFixed(2) + ' mm') + '</span>';
+      el.appendChild(row);
+    });
+  }).catch(() => { document.getElementById('acc').innerHTML = '<p class="note">No accuracy data.</p>'; });
+
   new THREE.GLTFLoader().load('e82_intake_firewall.glb', gltf => {
     const root = gltf.scene; scene.add(root);
     const counts = {};
     root.traverse(o => {
       if (!o.isMesh) return; all[o.name] = o;
-      const g = GROUPS.find(g => g.match(o.name)); if (!g) return;
+      const g = GROUPS.find(g => g.match(o.name)); if (!g) { o.visible = false; return; }
       o.material = mats[g.id]; o.visible = g.on; g.objs.push(o); counts[g.id] = (counts[g.id] || 0) + 1;
       if (g.clash) o.renderOrder = 10;
     });
-    ['intake', 'fw', 'fb', 'fr'].forEach(id => GROUPS.find(g => g.id === id).objs.forEach(o => box.expandByObject(o)));
+    ['intake', 'fw'].forEach(id => GROUPS.find(g => g.id === id).objs.forEach(o => box.expandByObject(o)));
     box.getCenter(center); setView(VIEWS[0][1]);
     GROUPS.forEach(g => { const e = document.getElementById('n_' + g.id); if (e && counts[g.id] > 1) e.textContent = '×' + counts[g.id]; });
     status.textContent = 'Rotate: left drag · pan: right drag · zoom: wheel';
