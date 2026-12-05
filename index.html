@@ -68,7 +68,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   <aside class="rail">
     <div>
       <h1>E82 intake on the firewall</h1>
-      <p class="sub">v4 in the body scan. Steel firewall = 3 welded parts: flat centre (laps + bottom flange) and two wings bent from one sheet each, wing, strip under the duct side wall, outer sheet to the body. Outlines follow the body scan. The duct snaps on: 0.8 mm slot, 10 mm deep, along every top edge. Draft, 5 Dec 2026.</p>
+      <p class="sub">v6 in the body scan. Steel firewall = 3 welded parts: flat centre (laps + bottom flange) and two wings bent from one sheet each (wing, strip under the duct side wall, outer sheet to the body). Every edge meets the body, the duct or the next sheet. Duct: air side smooth, no lip; one rim all round the bottom opening; a hidden 0.8 mm slot, 10 mm deep, where the steel goes in. Draft, 5 Dec 2026.</p>
     </div>
     <section>
       <h2>Layers</h2>
@@ -100,7 +100,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 (function () {
   const CLASH = { firewall_side_L: 0.93, firewall_side_R: 0.51, frame_bottom_L: 0.66, frame_rear_L: 27.9, frame_rear_R: 28.75 };
   const GROUPS = [
-    { id: 'intake', label: 'Printed duct (slot socket on the steel)', match: n => n === 'intake', color: 0x2b2e33, rough: 0.75, metal: 0, on: true },
+    { id: 'intake', label: 'Printed duct (smooth rim, hidden slot)', match: n => n === 'intake', color: 0x2b2e33, rough: 0.75, metal: 0, on: true },
     { id: 'pane', label: 'Polycarbonate pane', match: n => n === 'pane', color: 0x3ec8ff, rough: 0.1, metal: 0, on: true, opacity: 0.35 },
     { id: 'body', label: 'Body (scan)', match: n => n === 'body', color: 0xc4c8cd, rough: 0.8, metal: 0, on: true, opacity: 0.55 },
     { id: 'clash', label: 'Still open: red marks', match: n => n.startsWith('clash_'), color: 0xff1a1a, rough: 0.5, metal: 0, on: true, clash: true },
