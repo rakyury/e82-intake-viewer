@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -62,35 +62,35 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 <body>
 
 <div class="app">
-  <div id="stage"><div id="status">Завантаження моделі…</div><div id="axes">мм, осі авто<br>x ← ліво · y ↑ · z → вперед</div></div>
+  <div id="stage"><div id="status">Loading model…</div><div id="axes">mm, car axes<br>x ← left · y ↑ up · z → forward</div></div>
   <aside class="rail">
     <div>
-      <h1>E82: повітрозабірник на фаєрволі</h1>
-      <p class="sub">Друкований забірник v3 3 мм з новим фланцем 5 мм, зварна сталь фаєрвола v3 і планки рамки. Чернетка 05.12.</p>
+      <h1>E82 intake on the firewall</h1>
+      <p class="sub">Printed intake v3, 3 mm wall, with the new 5 mm lip; welded steel firewall v3 and frame strips. Draft, 5 Dec 2026.</p>
     </div>
     <section>
-      <h2>Шари</h2>
+      <h2>Layers</h2>
       <div class="layers" id="layers"></div>
     </section>
     <section>
-      <h2>Вид</h2>
+      <h2>View</h2>
       <div class="views" id="views"></div>
     </section>
     <section class="cut">
-      <h2>Розріз</h2>
+      <h2>Section</h2>
       <div class="seg" id="cutAxis">
-        <button type="button" data-ax="off" aria-pressed="true">Без</button>
-        <button type="button" data-ax="x" aria-pressed="false">Збоку (x)</button>
-        <button type="button" data-ax="z" aria-pressed="false">Поперек (z)</button>
-        <button type="button" data-ax="y" aria-pressed="false">Зверху (y)</button>
+        <button type="button" data-ax="off" aria-pressed="true">Off</button>
+        <button type="button" data-ax="x" aria-pressed="false">Side (x)</button>
+        <button type="button" data-ax="z" aria-pressed="false">Across (z)</button>
+        <button type="button" data-ax="y" aria-pressed="false">Top (y)</button>
       </div>
-      <div class="row"><input id="cutPos" type="range" min="0" max="1000" value="500" disabled aria-label="Положення площини розрізу"><output id="cutVal">—</output></div>
-      <p class="note">Площина ховає все з одного боку. Для виду збоку оберіть x і вид «Зліва».</p>
+      <div class="row"><input id="cutPos" type="range" min="0" max="1000" value="500" disabled aria-label="Section plane position"><output id="cutVal">—</output></div>
+      <p class="note">The plane hides everything on one side. For a side section pick x and the Left view.</p>
     </section>
     <section>
-      <h2>Перетини пластик × сталь</h2>
+      <h2>Clashes: plastic × steel</h2>
       <div class="clashes" id="clashes"></div>
-      <p class="note">Червоне — об'єм, де сталь заходить у друкований забірник (видно крізь деталі). Задні планки рамки 03.12 не переробляли під стінку 3 мм.</p>
+      <p class="note">Red is the volume where steel goes into the printed intake (drawn through other parts). The rear frame strips from 3 Dec were not refitted to the 3 mm wall.</p>
     </section>
   </aside>
 </div>
@@ -103,15 +103,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 (function () {
   const CLASH = { firewall_side_L: 0.93, firewall_side_R: 0.51, frame_bottom_L: 0.66, frame_rear_L: 27.9, frame_rear_R: 28.75 };
   const GROUPS = [
-    { id: 'intake', label: 'Забірник (друк, 3 мм)', match: n => n === 'intake', color: 0x2b2e33, rough: 0.8, metal: 0, on: true },
-    { id: 'lip', label: 'Новий фланець 5 мм', match: n => n === 'lip', color: 0xe8730c, rough: 0.6, metal: 0, on: true, offset: true },
-    { id: 'pane', label: 'Полікарбонат', match: n => n === 'pane', color: 0xbfdcf5, rough: 0.05, metal: 0, on: true, opacity: 0.35 },
-    { id: 'screws', label: 'Гвинти M5', match: n => n === 'screws', color: 0x1a1a1c, rough: 0.4, metal: 0.8, on: true },
-    { id: 'fw', label: 'Сталь: стінка фаєрвола', match: n => n.startsWith('steel_firewall'), color: 0x7f8893, rough: 0.42, metal: 0.85, on: true },
-    { id: 'fb', label: 'Сталь: планки рамки, низ', match: n => n.startsWith('steel_frame_bottom'), color: 0x9b8fd0, rough: 0.4, metal: 0.7, on: true },
-    { id: 'fr', label: 'Сталь: планки рамки, зад', match: n => n.startsWith('steel_frame_rear'), color: 0x63b394, rough: 0.4, metal: 0.7, on: true },
-    { id: 'body', label: 'Кузов (скан, спрощений)', match: n => n === 'body', color: 0xc9ccd0, rough: 0.6, metal: 0, on: false, opacity: 0.45 },
-    { id: 'clash', label: 'Перетини', match: n => n.startsWith('clash_'), color: 0xd9262c, rough: 0.5, metal: 0, on: true, clash: true },
+    { id: 'intake', label: 'Intake (printed, 3 mm)', match: n => n === 'intake', color: 0x2b2e33, rough: 0.8, metal: 0, on: true },
+    { id: 'lip', label: 'New 5 mm lip', match: n => n === 'lip', color: 0xe8730c, rough: 0.6, metal: 0, on: true, offset: true },
+    { id: 'pane', label: 'Polycarbonate pane', match: n => n === 'pane', color: 0xbfdcf5, rough: 0.05, metal: 0, on: true, opacity: 0.35 },
+    { id: 'screws', label: 'M5 screws', match: n => n === 'screws', color: 0x1a1a1c, rough: 0.4, metal: 0.8, on: true },
+    { id: 'fw', label: 'Steel: firewall wall', match: n => n.startsWith('steel_firewall'), color: 0x7f8893, rough: 0.42, metal: 0.85, on: true },
+    { id: 'fb', label: 'Steel: frame strips, bottom', match: n => n.startsWith('steel_frame_bottom'), color: 0x9b8fd0, rough: 0.4, metal: 0.7, on: true },
+    { id: 'fr', label: 'Steel: frame strips, rear', match: n => n.startsWith('steel_frame_rear'), color: 0x63b394, rough: 0.4, metal: 0.7, on: true },
+    { id: 'body', label: 'Body (scan, simplified)', match: n => n === 'body', color: 0xc9ccd0, rough: 0.6, metal: 0, on: false, opacity: 0.45 },
+    { id: 'clash', label: 'Clashes', match: n => n.startsWith('clash_'), color: 0xd9262c, rough: 0.5, metal: 0, on: true, clash: true },
   ];
   const stage = document.getElementById('stage'), status = document.getElementById('status');
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -149,10 +149,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   });
   // clash list
   const clEl = document.getElementById('clashes');
-  const CLN = { firewall_side_L: 'Бічний лист фаєрвола L', firewall_side_R: 'Бічний лист фаєрвола R', frame_bottom_L: 'Нижня планка рамки L', frame_rear_L: 'Задня планка рамки L', frame_rear_R: 'Задня планка рамки R' };
+  const CLN = { firewall_side_L: 'Firewall side sheet L', firewall_side_R: 'Firewall side sheet R', frame_bottom_L: 'Bottom frame strip L', frame_rear_L: 'Rear frame strip L', frame_rear_R: 'Rear frame strip R' };
   Object.keys(CLASH).sort((a, b) => CLASH[b] - CLASH[a]).forEach(k => {
     const b = document.createElement('button'); b.type = 'button'; if (CLASH[k] > 5) b.className = 'big';
-    b.innerHTML = '<span>' + CLN[k] + '</span><span class="v">' + CLASH[k].toFixed(2).replace('.', ',') + ' см³</span>';
+    b.innerHTML = '<span>' + CLN[k] + '</span><span class="v">' + CLASH[k].toFixed(2) + ' cm³</span>';
     b.addEventListener('click', () => focusOn('clash_' + k)); clEl.appendChild(b);
   });
 
@@ -164,8 +164,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(r * 1.8));
   }
   const VIEWS = [
-    ['3/4 ззаду', [1.1, 0.9, -1.4]], ['Ззаду', [0, 0.35, -1.6]], ['Зліва', [1.7, 0.05, 0]], ['Справа', [-1.7, 0.05, 0]],
-    ['Зверху', [0, 1.8, -0.02]], ['Знизу', [0.3, -1.6, -0.6]], ['З салону', [-0.5, 0.35, 1.6]],
+    ['3/4 rear', [1.1, 0.9, -1.4]], ['Rear', [0, 0.35, -1.6]], ['Left', [1.7, 0.05, 0]], ['Right', [-1.7, 0.05, 0]],
+    ['Top', [0, 1.8, -0.02]], ['Below', [0.3, -1.6, -0.6]], ['From cabin', [-0.5, 0.35, 1.6]],
   ];
   const vEl = document.getElementById('views');
   VIEWS.forEach(([t, d]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.addEventListener('click', () => setView(d)); vEl.appendChild(b); });
@@ -188,7 +188,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     const i = { x: 0, y: 1, z: 2 }[ax]; const lo = box.min.getComponent(i), hi = box.max.getComponent(i);
     const v = lo + (hi - lo) * cutPos.value / 1000;
     const n = new THREE.Vector3(); n.setComponent(i, -1); clipPlane.normal.copy(n); clipPlane.constant = v;
-    cutVal.textContent = ax + ' = ' + Math.round(v) + ' мм';
+    cutVal.textContent = ax + ' = ' + Math.round(v) + ' mm';
   }
 
   new THREE.GLTFLoader().load('e82_intake_firewall.glb', gltf => {
@@ -203,9 +203,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     ['intake', 'fw', 'fb', 'fr'].forEach(id => GROUPS.find(g => g.id === id).objs.forEach(o => box.expandByObject(o)));
     box.getCenter(center); setView(VIEWS[0][1]);
     GROUPS.forEach(g => { const e = document.getElementById('n_' + g.id); if (e && counts[g.id] > 1) e.textContent = '×' + counts[g.id]; });
-    status.textContent = 'Обертання: ліва кнопка · зсув: права · масштаб: колесо';
-  }, ev => { if (ev.total) status.textContent = 'Завантаження ' + Math.round(100 * ev.loaded / ev.total) + ' %'; },
-  err => { status.textContent = 'Модель не завантажилась: ' + (err && err.message || err); });
+    status.textContent = 'Rotate: left drag · pan: right drag · zoom: wheel';
+  }, ev => { if (ev.total) status.textContent = 'Loading ' + Math.round(100 * ev.loaded / ev.total) + ' %'; },
+  err => { status.textContent = 'Model failed to load: ' + (err && err.message || err); });
 
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(stage); resize();
